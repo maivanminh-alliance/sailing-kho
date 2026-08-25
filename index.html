@@ -452,7 +452,7 @@
     const configKey='amis-kho-drive-config-v1';
     const fmt=new Intl.NumberFormat('en-US');
     /* ===== Quy doi THUNG -> m2 cho gach (m2/thung = Dai x Cao(mm)/1e6 x so vien/thung) ===== */
-    const BOX_M2={'V-BBQ-04':0.36,'V-FIN-0016':1.44,'V-FIN-001A':2.16,'V-FIN-001B':1.44,'V-FIN-004A':1.44,'V-FIN-004B':1.44,'V-FIN-005A':1.17,"V-FIN-005A'":1.17,'V-FIN-005B':1.125,'V-FIN-007':1.44,'V-FIN-009':1.4256,'V-FIN-057':0.72};
+    const BOX_M2={'V-BBQ-04':0.36,'V-FIN-0016':1.44,'V-FIN-001A':2.16,'V-FIN-001B':1.44,'V-FIN-004A':1.44,'V-FIN-004B':1.44,'V-FIN-005A':1.17,"V-FIN-005A'":1.17,'V-FIN-005B':1.125,'V-FIN-007':1.44,'V-FIN-009':1.4256,'V-FIN-057':0.72,'VAC-008':0.2166};
     function normCode(c){return String(c==null?'':c).trim().toUpperCase().replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g,"'");}
     function boxM2For(code){return BOX_M2[normCode(code)]||0;}
     function isBoxUnit(u){return /th[u\u00f9]ng/i.test(String(u||''));}
