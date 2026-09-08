@@ -453,11 +453,26 @@
     const fmt=new Intl.NumberFormat('en-US');
     /* ===== Quy doi THUNG -> m2 cho gach (m2/thung = Dai x Cao(mm)/1e6 x so vien/thung) ===== */
     const BOX_M2={'V-BBQ-04':0.36,'V-FIN-0016':1.44,'V-FIN-001A':2.16,'V-FIN-001B':1.44,'V-FIN-004A':1.44,'V-FIN-004B':1.44,'V-FIN-005A':1.17,"V-FIN-005A'":1.17,'V-FIN-005B':1.125,'V-FIN-007':1.44,'V-FIN-009':1.4256,'V-FIN-057':0.72,'VAC-008':0.2166};
+    /* ===== Quy doi VIEN -> m2 (m2/vien = Dai x Cao (mm) / 1e6) =====
+       Uu tien so do Dai/Cao doc tu sheet "12.Phan bo hang ve" (feed tra ve x.pieceM2).
+       Bang duoi chi la du phong cho ma sheet chua dien Dai/Cao. */
+    const PIECE_M2={'VAC-008':0.0361,'VAC-025':0.0361};
     function normCode(c){return String(c==null?'':c).trim().toUpperCase().replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g,"'");}
     function boxM2For(code){return BOX_M2[normCode(code)]||0;}
+    function _invSafe(){try{return (state&&state.inventory)||[]}catch(e){return []}}
+    let _pieceMap=null,_pieceMapLen=-1;
+    function pieceMap(){const inv=_invSafe(); if(_pieceMap&&_pieceMapLen===inv.length)return _pieceMap; const m={}; for(const x of inv){const f=Number(x&&x.pieceM2)||0; if(f>0)m[normCode(x.code)]=f;} _pieceMapLen=inv.length; return _pieceMap=m;}
+    function pieceM2For(code){const k=normCode(code); return pieceMap()[k]||PIECE_M2[k]||0;}
     function isBoxUnit(u){return /th[u\u00f9]ng/i.test(String(u||''));}
-    function toM2(code,unit,qty){qty=n(qty); if(isBoxUnit(unit)){const f=boxM2For(code); if(f>0)return Math.round(qty*f*1000)/1000;} return qty;}
-    function convInfo(code,unit,qty){const f=boxM2For(code); if(f<=0)return ''; if(isBoxUnit(unit))return '\u2248 '+viNum(toM2(code,unit,qty))+' m\u00b2'; if(isM2Unit(unit))return '\u2248 '+viNum(n(qty)/f)+' th\u00f9ng'; return '';}
+    function isPieceUnit(u){return /vi[e\u00ea]n/i.test(String(u||''));}
+    /* m2 cua 1 don vi dang nhap: thung -> m2/thung, vien -> m2/vien, con lai 0 (khong quy doi) */
+    function unitM2(code,unit){if(isBoxUnit(unit))return boxM2For(code); if(isPieceUnit(unit))return pieceM2For(code); return 0;}
+    function toM2(code,unit,qty){qty=n(qty); const f=unitM2(code,unit); return f>0?Math.round(qty*f*1000)/1000:qty;}
+    function convInfo(code,unit,qty){
+      const f=unitM2(code,unit); if(f>0)return '\u2248 '+viNum(toM2(code,unit,qty))+' m\u00b2';
+      if(isM2Unit(unit)){const b=boxM2For(code); if(b>0)return '\u2248 '+viNum(n(qty)/b)+' th\u00f9ng'; const pc=pieceM2For(code); if(pc>0)return '\u2248 '+viNum(n(qty)/pc)+' vi\u00ean';}
+      return '';
+    }
     const pageSize=50;
     let state=loadState(); let view='dashboard'; let page=1; let entryType='in'; let selectedPhotos=[]; let alertDrill=null; let editRecordId=null; let editPassword=null;
     const EDIT_PASSWORD='sailing2026';
@@ -557,24 +572,42 @@
     function isM2Unit(u){return String(u||'').toLowerCase().replace(String.fromCharCode(178),'2').replace(/\s+/g,'')==='m2'}
     function r2(x){return Math.round((Number(x)||0)*100)/100}
     function viNum(x){return r2(x).toLocaleString('vi-VN',{maximumFractionDigits:2})}
+    /* He so m2/vien rat nho (0,0361) -> lam tron 2 so se ra 0,04, phai giu 4 so */
+    function viNum4(x){return (Number(x)||0).toLocaleString('vi-VN',{maximumFractionDigits:4})}
     function currentCode(){return $('fCode')?$('fCode').value.split('|')[0].trim():'';}
     function formUnit(){const u=$('fQtyUnit'); if(u&&u.style.display!=='none')return u.value; return ($('fUnit').value||'').trim();}
-    function updateQtyHint(){const h=$('fQtyHint'); if(!h)return; const f=boxM2For(currentCode()); const u=$('fQtyUnit'); const q=n($('fQty').value); if(f>0&&u&&u.style.display!=='none'){ if(u.value==='thùng'){ h.textContent=q>0?('= '+viNum(q*f)+' m²  ·  1 thùng = '+viNum(f)+' m²'):('1 thùng = '+viNum(f)+' m²'); } else { h.textContent=q>0?('≈ '+viNum(q/f)+' thùng  ·  1 thùng = '+viNum(f)+' m²'):('1 thùng = '+viNum(f)+' m²'); } } else { h.textContent=''; } }
+    function updateQtyHint(){
+      const h=$('fQtyHint'); if(!h)return;
+      const code=currentCode(), u=$('fQtyUnit'), q=n($('fQty').value);
+      if(!(u&&u.style.display!=='none')){h.textContent=''; return;}
+      const f=unitM2(code,u.value);
+      if(f>0){ const lb=isBoxUnit(u.value)?'thùng':'viên'; h.textContent=(q>0?('= '+viNum(q*f)+' m²  ·  '):'')+'1 '+lb+' = '+viNum4(f)+' m²'; return; }
+      /* Đang nhập bằng m² -> cho biết tương đương bao nhiêu thùng / viên */
+      const b=boxM2For(code), pc=pieceM2For(code), parts=[];
+      if(b>0)parts.push(q>0?('≈ '+viNum(q/b)+' thùng'):('1 thùng = '+viNum4(b)+' m²'));
+      if(pc>0)parts.push(q>0?('≈ '+viNum(q/pc)+' viên'):('1 viên = '+viNum4(pc)+' m²'));
+      h.textContent=parts.join('  ·  ');
+    }
     /* Mã gạch (có quy cách m²/thùng) -> hiện ô chọn thùng/m² để thủ kho tự chọn.
        Mã thường -> không có gì để chọn, chỉ hiện ĐVT gốc của vật tư cho biết.
        Nhờ vậy bỏ được ô "ĐVT" riêng mà vẫn không mất thông tin đơn vị. */
+    /* Đơn vị được phép nhập cho 1 mã: có quy cách m²/thùng -> thêm "thùng",
+       có kích thước viên -> thêm "viên"; có ít nhất 1 cái thì cho chọn cả "m²". */
+    function unitOptions(code){const o=[]; if(boxM2For(code)>0)o.push('thùng'); if(pieceM2For(code)>0)o.push('viên'); if(o.length)o.push('m2'); return o;}
     function toggleBoxFields(){
-      const f=boxM2For(currentCode()); const u=$('fQtyUnit'); const chip=$('fUnitChip');
+      const code=currentCode(); const opts=unitOptions(code); const u=$('fQtyUnit'); const chip=$('fUnitChip');
       const uv=($('fUnit').value||'').trim();
       if(u){
-        u.style.display=(f>0)?'':'none';
-        /* Lúc chưa chọn mã, ĐVT gốc còn rỗng -> gán '' vào select làm nó MẤT lựa
-           chọn (selectedIndex = -1) và hiện ra ô trống. Chọn mã gạch xong phải
-           trả lại giá trị hợp lệ, mặc định là "thùng" — đơn vị thủ kho xuất thật. */
-        if(f>0){ if(u.selectedIndex<0) u.value='thùng'; }
+        const keep=u.value;
+        u.innerHTML=opts.map(function(v){return '<option value="'+v+'">'+(v==='m2'?'m²':v)+'</option>'}).join('');
+        u.style.display=opts.length?'':'none';
+        /* Lúc chưa chọn mã thì không có lựa chọn nào -> giữ ĐVT gốc. Chọn mã gạch
+           xong phải trả lại giá trị hợp lệ: giữ đơn vị thủ kho đang chọn nếu mã mới
+           vẫn hỗ trợ, không thì lấy đơn vị đầu tiên (thùng, hoặc viên nếu không đóng thùng). */
+        if(opts.length) u.value=(opts.indexOf(keep)>=0)?keep:opts[0];
         else u.value=uv;
       }
-      if(chip){chip.style.display=(f>0)?'none':'flex'; chip.textContent=(isM2Unit(uv)?'m²':uv)||'—';}
+      if(chip){chip.style.display=opts.length?'none':'flex'; chip.textContent=(isM2Unit(uv)?'m²':uv)||'—';}
       updateQtyHint();
     }
     function recalcM2(){if(!$('fBoxes')||!$('fM2PerBox'))return; const b=n($('fBoxes').value),f=n($('fM2PerBox').value); if(b>0&&f>0){$('fQty').value=r2(b*f); if($('fQtyHint'))$('fQtyHint').textContent='= '+viNum(b*f)+' m² ('+viNum(b)+' thùng × '+viNum(f)+' m²/thùng)';}}
@@ -627,7 +660,7 @@
       }
       for(const r of moves){
         const src=canonicalSource(r.source);
-        let _u=r.unit; const _f=boxM2For(r.code); const _box=_f>0&&isBoxUnit(r.unit);
+        let _u=r.unit; const _f=unitM2(r.code,r.unit); const _box=_f>0;
         const cv=q=>_box?Math.round(n(q)*_f*1000)/1000:n(q);
         const _in=cv(r.inQty),_out=cv(r.outQty),_ret=cv(r.returnQty);
         if(_box)_u='m2';
@@ -932,7 +965,7 @@
     function recordById(id){return (state.transactions||[]).find(r=>String(r.id)===String(id))}
     function isRemoteRecord(r){return r&&r.syncStatus==='synced'&&r.id&&!String(r.id).startsWith('manual-local-')}
     function setPhotoEditingMode(isEdit){const block=$('photoDrop')&&$('photoDrop').closest('.field-block'); if(block)block.style.display=isEdit?'none':''; if($('photoPreview'))$('photoPreview').style.display=isEdit?'none':''}
-    function fillEntryFields(r){$('fCode').value=r.code||''; $('fName').value=r.name||''; $('fName').dataset.fromCode=String(r.code||'').trim(); $('fUnit').value=r.unit||''; $('fQty').value=n(r.qty)||''; $('fDate').value=r.date||new Date().toISOString().slice(0,10); const _src=canonicalSource(r.source)||r.source||''; const _sel=$('fSource'); if(_src&&![..._sel.options].some(o=>o.value===_src))_sel.insertAdjacentHTML('beforeend','<option value="'+esc(_src)+'">'+esc(prettySource(_src))+'</option>'); _sel.value=_src; $('fDoc').value=r.doc||''; $('fPartner').value=r.partner||''; $('fPerson').value=r.person||''; $('fArea').value=r.area||''; $('fNote').value=r.note||''; /* Sổ WMS chỉ có 1 cột 'Nhà thầu/NCC': phiếu tạo từ web luôn ghi NTP vào cột này, nên khi sửa phải lấy lại NTP từ r.partner (feed không trả r.subcontractor) */ if($('fSub')){$('fSub').dataset.linkPartner='1'; setSubValue(String(r.subcontractor||'').trim()||String(r.partner||'').trim());} if($('fQtyUnit')){$('fQtyUnit').value=isBoxUnit(r.unit)?'thùng':'m2'; $('fQtyUnit').dataset.touched='1';} toggleBoxFields(); updateQtyHint();}
+    function fillEntryFields(r){$('fCode').value=r.code||''; $('fName').value=r.name||''; $('fName').dataset.fromCode=String(r.code||'').trim(); $('fUnit').value=r.unit||''; $('fQty').value=n(r.qty)||''; $('fDate').value=r.date||new Date().toISOString().slice(0,10); const _src=canonicalSource(r.source)||r.source||''; const _sel=$('fSource'); if(_src&&![..._sel.options].some(o=>o.value===_src))_sel.insertAdjacentHTML('beforeend','<option value="'+esc(_src)+'">'+esc(prettySource(_src))+'</option>'); _sel.value=_src; $('fDoc').value=r.doc||''; $('fPartner').value=r.partner||''; $('fPerson').value=r.person||''; $('fArea').value=r.area||''; $('fNote').value=r.note||''; /* Sổ WMS chỉ có 1 cột 'Nhà thầu/NCC': phiếu tạo từ web luôn ghi NTP vào cột này, nên khi sửa phải lấy lại NTP từ r.partner (feed không trả r.subcontractor) */ if($('fSub')){$('fSub').dataset.linkPartner='1'; setSubValue(String(r.subcontractor||'').trim()||String(r.partner||'').trim());} if($('fQtyUnit')){$('fQtyUnit').value=isBoxUnit(r.unit)?'thùng':(isPieceUnit(r.unit)?'viên':'m2'); $('fQtyUnit').dataset.touched='1';} toggleBoxFields(); updateQtyHint();}
     function patchFromForm(id){const subActive=((entryType==='out'||entryType==='return')&&$('fSub')); const sub=subActive?$('fSub').value.trim():''; /* NTP dung chung cot "Nha thau/NCC" tren so -> partner phai di theo o NTP, khong thi doi/bo NTP luc sua phieu se khong an */ const _op=$('fPartner').value.trim(); const _partner=(subActive&&($('fSub').dataset.linkPartner==='1'||sub))?sub:(_op||sub); return {id,manual:true,type:entryType,source:$('fSource').value,code:$('fCode').value.trim(),name:$('fName').value.trim(),unit:formUnit(),qty:n($('fQty').value),date:$('fDate').value,doc:$('fDoc').value.trim(),partner:_partner,subcontractor:sub,person:$('fPerson').value.trim(),area:$('fArea').value.trim(),note:buildNote(),boxes:n($('fBoxes')&&$('fBoxes').value),m2PerBox:n($('fM2PerBox')&&$('fM2PerBox').value)}}
     async function openEditRecord(id){const r=recordById(id); if(!r||!r.manual){showToast('Chỉ sửa được phiếu tạo từ WMS'); return} const pw=await askEditPassword(); if(!pw)return; editRecordId=id; editPassword=pw; entryType=r.type==='out'?'out':r.type==='return'?'return':'in'; fillSourceSelect(); applyEntryLabels(entryType); const h=$('entryTitle'); if(h){h.textContent=entryType==='in'?'SỬA PHIẾU NHẬP KHO':entryType==='return'?'SỬA PHIẾU ĐỔI TRẢ':'SỬA PHIẾU XUẤT KHO'; h.style.color=entryType==='in'?'#0f8a5f':entryType==='return'?'#7c3aed':'#b86b00'} const w=$('fSubWrap'); if(w){w.style.display=(entryType==='out'||entryType==='return')?'':'none'; if(entryType==='out'||entryType==='return')fillSubSelect()} refreshFormLists(); selectedPhotos=[]; photoJobs.clear(); renderPhotoPreview(); setPhotoEditingMode(true); fillEntryFields(r); const submit=$('entryForm').querySelector('button[type="submit"]'); if(submit)submit.textContent='Cập nhật phiếu'; $('drawer').classList.add('open')}
     async function updateRecordRemote(patch,password){return gasJsonp({action:'updateRecord',password,...patch})}
@@ -989,7 +1022,7 @@
     $('settingsForm').onsubmit=e=>{e.preventDefault(); saveConfig({gasUrl:$('gasUrl').value.trim()}); $('settings').classList.remove('open'); showToast('Đã lưu cấu hình kết nối'); render();};
     $('entryForm').onsubmit=async e=>{e.preventDefault(); const submit=$('entryForm').querySelector('button[type="submit"]'); if(submit.disabled)return; const oldText=submit.textContent; submit.disabled=true; submit.textContent='Đang xử lý...'; autofillMaterial(); if(!$('fName').value||!$('fUnit').value){showToast('Vui lòng chọn mã vật tư từ danh mục'); submit.disabled=false; submit.textContent=oldText; return} if(entryType==='return'&&!$('fNote').value.trim()){showToast('Vui lòng nhập lý do / tình trạng hư hỏng của vật tư đổi trả'); submit.disabled=false; submit.textContent=oldText; return} if(editRecordId){const rec=recordById(editRecordId); if(!rec){showToast('Không tìm thấy phiếu cần sửa'); submit.disabled=false; submit.textContent=oldText; return} const patch=patchFromForm(editRecordId); try{submit.textContent='Đang cập nhật...'; if(isRemoteRecord(rec))await updateRecordRemote(patch,editPassword); const wasRemote=isRemoteRecord(rec); if(wasRemote){aggApply(rec,-1); aggApply(Object.assign({},rec,patch),1);} Object.assign(rec,patch,{syncStatus:rec.syncStatus||'local'}); markDirty(); showToast(wasRemote?'Đã cập nhật lên hệ thống':'Đã cập nhật phiếu trên máy'); editRecordId=null; editPassword=null; setPhotoEditingMode(false); $('drawer').classList.remove('open');}catch(err){showToast(err.message||'Không cập nhật được phiếu')}finally{submit.disabled=false; submit.textContent='Lưu phiếu'; render()} return} if(entryType==='out'){const _it=selectedMaterial();
       if(!_it){showToast('Không tra được tồn kho của mã này — vui lòng chọn lại mã từ danh mục'); submit.disabled=false; submit.textContent=oldText; return;}
-      let _oq=n($('fQty').value); const _f=boxM2For($('fCode').value); if(_f>0&&isBoxUnit(formUnit()))_oq=_oq*_f; const _av=n(_it.stock);
+      let _oq=n($('fQty').value); const _f=unitM2(currentCode(),formUnit()); if(_f>0)_oq=_oq*_f; const _av=n(_it.stock);
       if(_oq>_av+1e-6){showToast('Không đủ tồn kho: chỉ còn '+viNum(_av)+' '+(_it.unit||'')+', không thể xuất '+viNum(_oq)+' '+(_it.unit||'')); submit.disabled=false; submit.textContent=oldText; return;}} var _sub=((entryType==='out'||entryType==='return')&&document.getElementById('fSub'))?document.getElementById('fSub').value.trim():''; const r={id:'manual-'+Date.now(),manual:true,type:entryType,source:$('fSource').value,code:$('fCode').value.trim(),name:$('fName').value.trim(),unit:formUnit(),qty:n($('fQty').value),date:$('fDate').value,doc:$('fDoc').value.trim(),partner:$('fPartner').value.trim()||_sub,subcontractor:_sub,person:$('fPerson').value.trim(),area:$('fArea').value.trim(),note:buildNote(),boxes:n($('fBoxes')&&$('fBoxes').value),m2PerBox:n($('fM2PerBox')&&$('fM2PerBox').value),photoName:selectedPhotos.map(f=>f.name).join(', '),photoCount:selectedPhotos.length,syncStatus:config().gasUrl?'sending':'local'}; try{submit.textContent=selectedPhotos.length?'Đang chuẩn bị ảnh...':'Đang lưu...'; const photos=await filesToPayloads(selectedPhotos);
       /* TỐC ĐỘ: KHÔNG bắt thủ kho đứng chờ hệ thống ghi xong (mất 10-17 giây, có ảnh
          còn lâu hơn). Lưu phiếu + đóng form NGAY, rồi gửi ở nền. Phiếu đã nằm trong
