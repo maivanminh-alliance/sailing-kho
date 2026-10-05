@@ -199,7 +199,11 @@
 
     /* ---------- Bảng danh sách ---------- */
     .toolbar{display:grid;grid-template-columns:1.4fr .75fr .75fr .75fr auto;gap:10px;padding:14px 16px;border-bottom:.5px solid var(--line-soft);align-items:end}
-    #tableView.history-mode .toolbar{grid-template-columns:1fr auto}
+    .toolbar{grid-template-columns:1.4fr .75fr .75fr .75fr auto auto}
+    .export-btn{background:#E8F3EC;color:#1D6B3A;white-space:nowrap}
+    .export-btn:hover{background:#D3EADB}
+    .export-btn[disabled]{opacity:.55;cursor:progress}
+    #tableView.history-mode .toolbar{grid-template-columns:1fr auto auto}
     #tableView.history-mode .toolbar>label:not(:first-child){display:none}
     .table-wrap{overflow:auto;max-height:calc(100vh - 340px);-webkit-overflow-scrolling:touch}
     table{width:100%;border-collapse:collapse;min-width:0}
@@ -366,6 +370,7 @@
       .toolbar{grid-template-columns:1fr auto;gap:8px;padding:12px}
       .toolbar>label:not(:first-child){display:none}
       .toolbar>#clearFilter{display:none}
+      .toolbar>#exportExcel{grid-column:1/-1;min-height:42px}
       .filter-btn-trigger{display:flex}
       .footerbar{display:grid;grid-template-columns:1fr;gap:10px}
       .pager{justify-content:space-between}
@@ -435,8 +440,8 @@
       <header class="topbar"><div class="title"><h2 id="pageTitle">Tổng quan kho</h2></div><div class="top-actions"><button class="primary" id="openInbound">+ Nhập kho</button><button class="primary" id="openOutbound">+ Xuất kho</button><button class="primary return" id="openReturn">+ Vật tư đổi trả</button></div></header>
       <section class="content">
         <section class="dashboard" id="dashboardView"><div class="dash-col-left"><span id="criticalPct" style="display:none"></span><span id="criticalCount" style="display:none"></span><span id="criticalBar" style="display:none"></span><span id="warningPct" style="display:none"></span><span id="warningCount" style="display:none"></span><span id="warningBar" style="display:none"></span><span id="watchPct" style="display:none"></span><span id="watchCount" style="display:none"></span><span id="watchBar" style="display:none"></span><div class="dashboard-left"><article class="module"><div class="module-head"><h3>So sánh nhập - xuất - tồn theo nhóm vật tư</h3><span class="meta">Tỷ lệ theo từng nhóm vật tư</span></div><div class="chart-wrap" id="flowChart"></div><div class="legend"><span><i class="dot" style="background:#10b981"></i>Nhập</span><span><i class="dot" style="background:#f59e0b"></i>Xuất</span><span><i class="dot" style="background:#3b82f6"></i>Tồn</span></div></article><article class="module"><div class="module-head"><h3>Thống kê vật tư đã xuất theo đơn vị nhận</h3><span class="meta" id="partnerStatMeta"></span></div><div class="chart-wrap"><div class="partner-filters"><label class="stat-pick">Đơn vị nhận<select id="partnerStat"></select></label><label class="stat-pick">Tìm hạng mục<input id="partnerItemFilter" placeholder="Mã, tên vật tư, căn/khu vực, phiếu..."></label></div><div class="table-wrap" id="partnerStatBody"></div></div></article><article class="module" id="tileNormModule"><div class="module-head"><h3>Định mức gạch theo mẫu căn</h3><span class="meta" id="tileNormMeta"></span></div><div class="tile-norm-wrap" id="tileNormBody"></div></article></div></div><div class="dashboard-right"><div class="group-alert-counter" id="groupAlertCounter"></div><span id="criticalMeta" style="display:none"></span><span id="criticalAlerts" style="display:none"></span><span id="alertMeta" style="display:none"></span><span id="alerts" style="display:none"></span><span id="lowMeta" style="display:none"></span><span id="lowStock" style="display:none"></span></div></section>
-        <section class="module" id="tableView"><div class="module-head"><h3 id="moduleTitle">Danh sách tồn kho</h3><span class="meta" id="moduleMeta"></span></div><div class="toolbar"><label>Tìm kiếm<input id="search" placeholder="Nhập mã, tên vật tư, nhà thầu, người nhận..."></label><button class="filter-btn-trigger" id="filterSheetBtn" type="button">⚙ Bộ lọc</button><label>Sheet / kho<select id="sourceFilter"></select></label><label>Trạng thái<select id="statusFilter"><option value="all">Tất cả</option><option value="ok">Còn ≥ 50%</option><option value="low10">Dưới 10%</option><option value="low30">10% đến dưới 30%</option><option value="low50">30% đến dưới 50%</option><option value="empty">Hết</option></select></label><label>Sắp xếp<select id="sortBy"><option value="stockDesc">Tồn giảm dần</option><option value="stockAsc">Tồn tăng dần</option><option value="code">Mã vật tư</option><option value="name">Tên vật tư</option><option value="dateDesc">Ngày mới nhất</option></select></label><button id="clearFilter">Bỏ lọc</button></div><div class="table-wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div><div id="cardView" class="card-list" style="padding:0 0 8px"></div><div class="footerbar"><span id="rowInfo"></span><div class="pager"><button id="prevPage">Trước</button><span id="pageInfo"></span><button id="nextPage">Sau</button></div></div></section>
-        <div class="filter-sheet-overlay" id="filterSheetOverlay"><div class="filter-sheet" id="filterSheet"><div class="filter-sheet-handle"></div><h4>Bộ lọc &amp; Sắp xếp</h4><div class="fs-fields"><label>Sheet / kho<select id="sourceFilterM"></select></label><label>Trạng thái<select id="statusFilterM"><option value="all">Tất cả</option><option value="ok">Còn ≥ 50%</option><option value="low10">Dưới 10%</option><option value="low30">10% đến dưới 30%</option><option value="low50">30% đến dưới 50%</option><option value="empty">Hết</option></select></label><label>Sắp xếp<select id="sortByM"><option value="stockDesc">Tồn giảm dần</option><option value="stockAsc">Tồn tăng dần</option><option value="code">Mã vật tư</option><option value="name">Tên vật tư</option><option value="dateDesc">Ngày mới nhất</option></select></label></div><div class="fs-actions"><button id="filterSheetClear">Bỏ lọc</button><button class="primary" id="filterSheetApply">Áp dụng</button></div></div></div>
+        <section class="module" id="tableView"><div class="module-head"><h3 id="moduleTitle">Danh sách tồn kho</h3><span class="meta" id="moduleMeta"></span></div><div class="toolbar"><label>Tìm kiếm<input id="search" placeholder="Nhập mã, tên vật tư, nhà thầu, người nhận..."></label><button class="filter-btn-trigger" id="filterSheetBtn" type="button">⚙ Bộ lọc</button><label>Sheet / kho<select id="sourceFilter"></select></label><label>Trạng thái<select id="statusFilter"><option value="all">Tất cả</option><option value="ok">Còn ≥ 50%</option><option value="low10">Dưới 10%</option><option value="low30">10% đến dưới 30%</option><option value="low50">30% đến dưới 50%</option><option value="empty">Hết</option></select></label><label>Sắp xếp<select id="sortBy"><option value="stockDesc">Tồn giảm dần</option><option value="stockAsc">Tồn tăng dần</option><option value="pctAsc">% còn: ít → nhiều</option><option value="pctDesc">% còn: nhiều → ít</option><option value="code">Mã vật tư</option><option value="name">Tên vật tư</option><option value="dateDesc">Ngày mới nhất</option></select></label><button id="clearFilter">Bỏ lọc</button><button id="exportExcel" class="export-btn" type="button" title="Xuất toàn bộ dòng đang lọc ra file Excel">⬇ Xuất Excel</button></div><div class="table-wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div><div id="cardView" class="card-list" style="padding:0 0 8px"></div><div class="footerbar"><span id="rowInfo"></span><div class="pager"><button id="prevPage">Trước</button><span id="pageInfo"></span><button id="nextPage">Sau</button></div></div></section>
+        <div class="filter-sheet-overlay" id="filterSheetOverlay"><div class="filter-sheet" id="filterSheet"><div class="filter-sheet-handle"></div><h4>Bộ lọc &amp; Sắp xếp</h4><div class="fs-fields"><label>Sheet / kho<select id="sourceFilterM"></select></label><label>Trạng thái<select id="statusFilterM"><option value="all">Tất cả</option><option value="ok">Còn ≥ 50%</option><option value="low10">Dưới 10%</option><option value="low30">10% đến dưới 30%</option><option value="low50">30% đến dưới 50%</option><option value="empty">Hết</option></select></label><label>Sắp xếp<select id="sortByM"><option value="stockDesc">Tồn giảm dần</option><option value="stockAsc">Tồn tăng dần</option><option value="pctAsc">% còn: ít → nhiều</option><option value="pctDesc">% còn: nhiều → ít</option><option value="code">Mã vật tư</option><option value="name">Tên vật tư</option><option value="dateDesc">Ngày mới nhất</option></select></label></div><div class="fs-actions"><button id="filterSheetClear">Bỏ lọc</button><button class="primary" id="filterSheetApply">Áp dụng</button></div></div></div>
         <footer class="copyright">© 2026 Mai Văn Minh. All rights reserved.</footer>
       </section>
     </main>
@@ -736,7 +741,7 @@
       pop.style.top=Math.max(8,Math.min(rc.bottom+6,window.innerHeight-360))+'px';
       setTimeout(()=>document.addEventListener('mousedown',colPopOutside,true),0);
     }
-    function currentRows(){const q=$('search').value.trim().toLowerCase(); const src=$('sourceFilter').value; const st=$('statusFilter').value; const sort=$('sortBy').value; if(view==='history'){let rows=(state.audit||[]); if(q)rows=rows.filter(r=>[r.time,r.action,r.type,r.code,r.name,r.detail].join(' ').toLowerCase().includes(q)); rows=applyColFilters(rows); return rows;} let rows=view==='inbound'||view==='outbound'||view==='returns'?state.transactions.filter(r=>r.type===(view==='inbound'?'in':view==='returns'?'return':'out')):inventory(); rows=rows.filter(r=>{const text=[r.code,r.name,r.unit,r.source,r.partner,r.person,r.note,r.area,r.location].join(' ').toLowerCase(); return(!q||text.includes(q))&&(src==='all'||canonicalSource(r.source)===src||(Array.isArray(r.sources)&&r.sources.includes(src)))}); if(view==='inventory'||view==='sources')rows=rows.filter(r=>{if(alertDrill==='critical')return r.status==='empty'||r.status==='low10'; if(alertDrill==='warning')return r.status==='low30'; if(alertDrill==='watch')return r.status==='low50'; if(st==='all')return true; if(st==='low10')return r.status==='empty'||r.status==='low10'; if(st==='low30')return r.status==='low30'; if(st==='low50')return r.status==='low50'; return r.status===st;}); rows=applyColFilters(rows); rows.sort((a,b)=>sort==='stockAsc'?n(a.stock)-n(b.stock):sort==='code'?String(a.code).localeCompare(String(b.code),'vi'):sort==='name'?String(a.name).localeCompare(String(b.name),'vi'):sort==='dateDesc'?String(b.date||'').localeCompare(String(a.date||'')):n(b.stock)-n(a.stock)); return rows;}
+    function currentRows(){const q=$('search').value.trim().toLowerCase(); const src=$('sourceFilter').value; const st=$('statusFilter').value; const sort=$('sortBy').value; if(view==='history'){let rows=(state.audit||[]); if(q)rows=rows.filter(r=>[r.time,r.action,r.type,r.code,r.name,r.detail].join(' ').toLowerCase().includes(q)); rows=applyColFilters(rows); return rows;} let rows=view==='inbound'||view==='outbound'||view==='returns'?state.transactions.filter(r=>r.type===(view==='inbound'?'in':view==='returns'?'return':'out')):inventory(); rows=rows.filter(r=>{const text=[r.code,r.name,r.unit,r.source,r.partner,r.person,r.note,r.area,r.location].join(' ').toLowerCase(); return(!q||text.includes(q))&&(src==='all'||canonicalSource(r.source)===src||(Array.isArray(r.sources)&&r.sources.includes(src)))}); if(view==='inventory'||view==='sources')rows=rows.filter(r=>{if(alertDrill==='critical')return r.status==='empty'||r.status==='low10'; if(alertDrill==='warning')return r.status==='low30'; if(alertDrill==='watch')return r.status==='low50'; if(st==='all')return true; if(st==='low10')return r.status==='empty'||r.status==='low10'; if(st==='low30')return r.status==='low30'; if(st==='low50')return r.status==='low50'; return r.status===st;}); rows=applyColFilters(rows); const _pc=r=>n(r.stock)>0?n(r.stockPct??100):0; rows.sort((a,b)=>sort==='pctAsc'?(_pc(a)-_pc(b)||n(a.stock)-n(b.stock)||String(a.name).localeCompare(String(b.name),'vi')):sort==='pctDesc'?(_pc(b)-_pc(a)||n(b.stock)-n(a.stock)):sort==='stockAsc'?n(a.stock)-n(b.stock):sort==='code'?String(a.code).localeCompare(String(b.code),'vi'):sort==='name'?String(a.name).localeCompare(String(b.name),'vi'):sort==='dateDesc'?String(b.date||'').localeCompare(String(a.date||'')):n(b.stock)-n(a.stock)); return rows;}
     function setView(next){view=next;page=1;colFilters={};closeColFilter();document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));render();
       /* Lịch sử sửa/xóa chỉ dùng ở đúng tab này -> tải khi mở tab, không kéo theo
          mỗi lần Làm mới cho nhẹ. */
@@ -1458,6 +1463,193 @@ main{grid-template-rows:auto auto 1fr}
   if(document.readyState==='complete'||document.readyState==='interactive') setTimeout(run,60);
   else document.addEventListener('DOMContentLoaded',function(){setTimeout(run,60);});
 })();
+</script>
+<script id="wms-excel-export">
+/* ================================================================
+   XUẤT EXCEL (.xlsx) — xuất TOÀN BỘ các dòng đang khớp bộ lọc của tab
+   hiện tại (không chỉ trang đang xem): Tồn kho / Phiếu nhập / Phiếu xuất /
+   Đổi trả / Lịch sử. Thứ tự dòng = đúng thứ tự "Sắp xếp" đang chọn.
+   Thư viện ExcelJS chỉ tải khi bấm nút lần đầu (không làm chậm app).
+   Nếu không tải được thư viện (mất mạng) -> tự xuất file .csv thay thế.
+   ================================================================ */
+(function(){
+  var LIBS=['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',
+            'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'];
+  var _lib=null;
+  function loadLib(){
+    if(window.ExcelJS)return Promise.resolve(window.ExcelJS);
+    if(_lib)return _lib;
+    _lib=new Promise(function(ok,fail){
+      var i=0;
+      (function next(){
+        if(i>=LIBS.length){_lib=null;fail(new Error('Không tải được thư viện Excel'));return;}
+        var sc=document.createElement('script'); sc.src=LIBS[i++]; sc.async=true;
+        sc.onload=function(){window.ExcelJS?ok(window.ExcelJS):next();};
+        sc.onerror=function(){sc.remove();next();};
+        document.head.appendChild(sc);
+      })();
+    });
+    return _lib;
+  }
+
+  /* ---------- Bảng màu (tông nâu đất, không dùng xanh navy) ---------- */
+  var C={head:'FF6B4E3D',headTxt:'FFFFFFFF',title:'FF6B4E3D',ink:'FF3E3A33',muted:'FF7A7266',grid:'FFCFC6BA',
+         empty:'FFE9C9C3',low10:'FFF3DDD5',low30:'FFF6E7CF',low50:'FFF4F0D6',zebra:'FFFAF7F2'};
+
+  function pctOf(r){return n(r.stock)>0?n(r.stockPct!=null?r.stockPct:100):0;}
+  function bandOf(r){
+    if(n(r.stock)<=0||r.status==='empty')return 'empty';
+    if(r.status==='low10')return 'low10';
+    if(r.status==='low30')return 'low30';
+    if(r.status==='low50')return 'low50';
+    return 'ok';
+  }
+  var BAND_TXT={empty:'Hết',low10:'Dưới 10%',low30:'10% – <30%',low50:'30% – <50%',ok:'≥ 50%'};
+  function syncTxt(r){if(!r.manual)return ''; return {synced:'Đã gửi hệ thống',failed:'Lỗi gửi',sending:'Đang gửi',pending:'Chưa vào hệ thống'}[r.syncStatus]||'Chưa gửi';}
+  function selTxt(id){var el=$(id); if(!el||el.selectedIndex<0)return ''; return el.options[el.selectedIndex].text;}
+  function plain(v){return String(v==null?'':v).replace(/​/g,'').trim();}
+  function num(v){var x=Number(v); return isFinite(x)?x:0;}
+
+  /* ---------- Định nghĩa cột theo từng tab ---------- */
+  function spec(){
+    var rows=currentRows();
+    if(view==='history'){
+      return {title:'LỊCH SỬ SỬA / XÓA PHIẾU',sheet:'Lich su',rows:rows,cols:[
+        {h:'STT',w:6,v:function(r,i){return i+1;},a:'center'},
+        {h:'Thời gian',w:18,v:function(r){return plain(r.time);}},
+        {h:'Hành động',w:11,v:function(r){return plain(r.action);}},
+        {h:'Loại phiếu',w:12,v:function(r){return plain(r.type);}},
+        {h:'Mã',w:22,v:function(r){return plain(r.code);}},
+        {h:'Tên vật tư',w:40,v:function(r){return plain(r.name);},wrap:1},
+        {h:'Khối lượng',w:12,v:function(r){return num(r.qty);},f:'#,##0.###'},
+        {h:'Chi tiết thay đổi',w:60,v:function(r){return plain(r.detail);},wrap:1}]};
+    }
+    if(view==='inbound'||view==='outbound'||view==='returns'){
+      var pLab=view==='returns'?'Đơn vị trả':'Đối tác', gLab=view==='returns'?'Lý do / tình trạng':'Ghi chú';
+      var t=view==='inbound'?'DANH SÁCH PHIẾU NHẬP':view==='outbound'?'DANH SÁCH PHIẾU XUẤT':'DANH SÁCH PHIẾU ĐỔI TRẢ';
+      return {title:t,sheet:view==='inbound'?'Phieu nhap':view==='outbound'?'Phieu xuat':'Doi tra',rows:rows,cols:[
+        {h:'STT',w:6,v:function(r,i){return i+1;},a:'center'},
+        {h:'Ngày',w:12,v:function(r){return r.date?fmtDate(r.date):'';},a:'center'},
+        {h:'Sheet/kho',w:18,v:function(r){return prettySource(canonicalSource(r.source));}},
+        {h:'Mã',w:22,v:function(r){return plain(r.code);}},
+        {h:'Tên vật tư',w:42,v:function(r){return plain(r.name);},wrap:1},
+        {h:'ĐVT',w:9,v:function(r){return plain(r.unit);},a:'center'},
+        {h:'Khối lượng',w:12,v:function(r){return num(r.qty);},f:'#,##0.###'},
+        {h:'Quy đổi',w:14,v:function(r){var ci=convInfo(r.code,r.unit,r.qty); if(ci)return ci; var pb=parseBoxNote(r.note); return pb.boxes>0?viNum(pb.boxes)+' thùng':'';}},
+        {h:pLab,w:22,v:function(r){return plain(displayPartner(r));}},
+        {h:'Người thực hiện',w:18,v:function(r){return plain(r.person);}},
+        {h:'Đồng bộ',w:16,v:syncTxt},
+        {h:gLab,w:36,v:function(r){return plain(parseBoxNote(r.note).rest||r.area||'');},wrap:1}]};
+    }
+    return {title:'DANH SÁCH TỒN KHO',sheet:'Ton kho',rows:rows,band:true,cols:[
+      {h:'STT',w:6,v:function(r,i){return i+1;},a:'center'},
+      {h:'Sheet/kho',w:16,v:function(r){return (r.sources||[r.source]).map(prettySource).join(' / ');}},
+      {h:'Mã vật tư',w:26,v:function(r){return plain(r.code);},wrap:1},
+      {h:'Tên vật tư',w:42,v:function(r){return plain(r.name);},wrap:1},
+      {h:'ĐVT',w:9,v:function(r){return plain(r.unit);},a:'center'},
+      {h:'Đã nhập',w:11,v:function(r){return num(r.inQty);},f:'#,##0.###'},
+      {h:'Đã xuất',w:11,v:function(r){return num(r.outQty);},f:'#,##0.###'},
+      {h:'Tồn',w:11,v:function(r){return Math.max(0,num(r.stock));},f:'#,##0.###',b:1},
+      {h:'Tồn (thùng ≈)',w:12,v:function(r){var bx=boxesForRow(r); return bx==null?'':num(bx);},f:'#,##0.##'},
+      {h:'% còn',w:9,v:function(r){return pctOf(r)/100;},f:'0%',b:1,a:'center'},
+      {h:'Trạng thái',w:13,v:function(r){return BAND_TXT[bandOf(r)];},a:'center'},
+      {h:'Ghi chú',w:30,v:function(r){return plain(r.note);},wrap:1}]};
+  }
+
+  function filterLine(){
+    var parts=[], q=$('search').value.trim();
+    if(q)parts.push('Tìm: "'+q+'"');
+    if($('sourceFilter').value!=='all')parts.push('Sheet/kho: '+selTxt('sourceFilter'));
+    if((view==='inventory'||view==='sources')&&$('statusFilter').value!=='all')parts.push('Trạng thái: '+selTxt('statusFilter'));
+    if(view!=='history')parts.push('Sắp xếp: '+selTxt('sortBy'));
+    try{var k=Object.keys(colFilters||{}).filter(function(x){return colFilters[x]&&colFilters[x].size;}); if(k.length)parts.push('Có lọc theo cột ('+k.length+')');}catch(e){}
+    return parts.length?parts.join('  ·  '):'Không lọc';
+  }
+  function stamp(){var d=new Date(),p=function(x){return String(x).padStart(2,'0');};
+    return {txt:p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()),
+            file:d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())};}
+  function slug(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');}
+  /* Tên file: dd-mm-yyyy_DA25.328_<KHO> <LOẠI DỮ LIỆU>.xlsx
+     (Windows/macOS không cho dùng dấu "/" trong tên file nên ngày dùng dấu "-") */
+  function fileName(sp,ext){
+    var d=new Date(),p=function(x){return String(x).padStart(2,'0');};
+    var date=p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear();
+    var kind={inventory:'TỒN KHO',sources:'TỒN KHO',inbound:'PHIẾU NHẬP',outbound:'PHIẾU XUẤT',returns:'PHIẾU ĐỔI TRẢ',history:'LỊCH SỬ SỬA XÓA'}[view]||'TỒN KHO';
+    var src=$('sourceFilter').value, kho=(src&&src!=='all'&&view!=='history')?prettySource(src).toLocaleUpperCase('vi')+' ':'';
+    var name=(date+'_DA25.328_'+kho+kind).replace(/[\\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
+    return name+'.'+ext;
+  }
+  function download(blob,name){var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},1500);}
+
+  async function buildXlsx(sp){
+    var X=await loadLib();
+    var wb=new X.Workbook(); wb.creator='Mai Văn Minh'; wb.created=new Date();
+    var ws=wb.addWorksheet(sp.sheet,{views:[{state:'frozen',ySplit:5}],
+      pageSetup:{paperSize:9,orientation:sp.cols.length>9?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,
+                 margins:{left:.4,right:.4,top:.5,bottom:.6,header:.3,footer:.3},printTitlesRow:'5:5'}});
+    ws.headerFooter.oddFooter='&L&8Hệ thống xuất - nhập kho DA25.328 - Sailing Hạ Long&R&8Trang &P/&N';
+    var nc=sp.cols.length, st=stamp();
+    sp.cols.forEach(function(c,i){ws.getColumn(i+1).width=c.w;});
+    function band(r,txt,opt){ws.mergeCells(r,1,r,nc); var cell=ws.getCell(r,1); cell.value=txt; cell.font=Object.assign({name:'Arial',size:10,color:{argb:C.muted}},opt||{}); cell.alignment={vertical:'middle',wrapText:true};}
+    band(1,sp.title+' – DỰ ÁN DA25.328 SAILING HẠ LONG',{size:14,bold:true,color:{argb:C.title}}); ws.getRow(1).height=24;
+    band(2,'Xuất lúc: '+st.txt+'  ·  Người lập: Mai Văn Minh  ·  Số dòng: '+sp.rows.length);
+    band(3,'Bộ lọc: '+filterLine());
+    if(sp.band){
+      var cnt={empty:0,low10:0,low30:0,low50:0,ok:0}; sp.rows.forEach(function(r){cnt[bandOf(r)]++;});
+      band(4,'Tóm tắt:  Hết '+cnt.empty+'  ·  Dưới 10%: '+cnt.low10+'  ·  10–<30%: '+cnt.low30+'  ·  30–<50%: '+cnt.low50+'  ·  ≥50%: '+cnt.ok+' mã',{bold:true,color:{argb:C.ink}});
+    }
+    var hr=ws.getRow(5); hr.height=22;
+    sp.cols.forEach(function(c,i){var cell=hr.getCell(i+1); cell.value=c.h;
+      cell.font={name:'Arial',size:10,bold:true,color:{argb:C.headTxt}};
+      cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:C.head}};
+      cell.alignment={vertical:'middle',horizontal:'center',wrapText:true};
+      cell.border={top:{style:'thin',color:{argb:C.head}},bottom:{style:'thin',color:{argb:C.head}},left:{style:'thin',color:{argb:C.grid}},right:{style:'thin',color:{argb:C.grid}}};});
+    var thin={style:'thin',color:{argb:C.grid}};
+    sp.rows.forEach(function(r,ri){
+      var row=ws.getRow(6+ri), fill=null;
+      if(sp.band){var b=bandOf(r); if(C[b])fill=C[b];} else if(ri%2)fill=C.zebra;
+      sp.cols.forEach(function(c,ci){
+        var cell=row.getCell(ci+1), v=c.v(r,ri); cell.value=(v===''||v==null)?null:v;
+        cell.font={name:'Arial',size:10,bold:!!c.b,color:{argb:C.ink}};
+        if(c.f&&typeof v==='number')cell.numFmt=c.f;
+        cell.alignment={vertical:'middle',horizontal:c.a||(typeof v==='number'?'right':'left'),wrapText:!!c.wrap};
+        cell.border={top:thin,bottom:thin,left:thin,right:thin};
+        if(fill)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};
+      });
+    });
+    ws.autoFilter={from:{row:5,column:1},to:{row:5+Math.max(sp.rows.length,1),column:nc}};
+    var buf=await wb.xlsx.writeBuffer();
+    return new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+
+  function buildCsv(sp){
+    var q=function(v){v=v==null?'':String(v); return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    var lines=[sp.cols.map(function(c){return q(c.h);}).join(',')];
+    sp.rows.forEach(function(r,i){lines.push(sp.cols.map(function(c){var v=c.v(r,i); if(c.f==='0%'&&typeof v==='number')v=Math.round(v*100)+'%'; return q(v);}).join(','));});
+    return new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  }
+
+  async function doExport(){
+    var btn=$('exportExcel'); if(!btn||btn.disabled)return;
+    if(view==='dashboard'){showToast('Mở tab Tồn kho / Phiếu để xuất Excel');return;}
+    var sp=spec();
+    if(!sp.rows.length){showToast('Không có dòng nào để xuất');return;}
+    var old=btn.textContent; btn.disabled=true; btn.textContent='Đang tạo file…';
+    try{
+      var blob=await buildXlsx(sp); download(blob,fileName(sp,'xlsx'));
+      showToast('Đã xuất '+fmt.format(sp.rows.length)+' dòng ra Excel');
+    }catch(e){
+      console.warn('[Xuất Excel]',e);
+      download(buildCsv(sp),fileName(sp,'csv'));
+      showToast('Không tải được thư viện Excel — đã xuất file CSV thay thế');
+    }finally{btn.disabled=false; btn.textContent=old;}
+  }
+
+  function bind(){var b=$('exportExcel'); if(b&&!b._bound){b._bound=1; b.addEventListener('click',function(e){e.stopPropagation(); doExport();});}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind); else bind();
+  window.wmsExportExcel=doExport;
+})();
+
 </script>
 </body>
 </html>
