@@ -506,7 +506,11 @@
       else if(r.type==='return')row.returnQty=n(row.returnQty)+q;
     }
     const photoJobs=new Map(); // nén ảnh NGAY khi chọn, không đợi lúc bấm Lưu
-    function loadState(){try{return JSON.parse(localStorage.getItem(storageKey)||'null')||structuredClone(seed)}catch{return structuredClone(seed)}}
+    /* Lưu phiếu dạng bảng (tên cột ghi 1 lần) thay vì lặp lại ở từng phiếu: gọn khoảng
+       một nửa, để điện thoại không hết chỗ rồi phải tải lại cả sổ mỗi lần mở app. */
+    function packTx(list){const cols=[],at={}; const rows=list.map(t=>{const r=[]; for(const k in t){if(t[k]===undefined)continue; if(!(k in at)){at[k]=cols.length; cols.push(k);} r[at[k]]=t[k];} return Array.from(r,v=>v===undefined?0:[v]).map(v=>v===0?0:(v[0]===0||(v[0]&&typeof v[0]==='object')||v[0]===null)?[v[0]]:v[0]);}); return {cols,rows};}
+    function unpackTx(p){return p.rows.map(r=>{const t={}; r.forEach((v,i)=>{if(v===0)return; t[p.cols[i]]=Array.isArray(v)?v[0]:v;}); return t;});}
+    function loadState(){try{const s=JSON.parse(localStorage.getItem(storageKey)||'null'); if(s&&s.txPack){s.transactions=unpackTx(s.txPack); delete s.txPack;} return s||structuredClone(seed)}catch{return structuredClone(seed)}}
     let _saveTimer=null;
     function save(){clearTimeout(_saveTimer); _saveTimer=setTimeout(saveNow,600);}
     function isPending(t){return t&&t.manual&&(t.syncStatus==='failed'||t.syncStatus==='local'||t.syncStatus==='pending');}
@@ -522,7 +526,7 @@
         try{
           const keep=i===0?all:pend.concat(all.filter(t=>!isPending(t)).slice(0,caps[i]));
           localStorage.setItem(storageKey,JSON.stringify(Object.assign({},state,{
-            transactions:keep, audit:(state.audit||[]).slice(0,i?100:300)
+            transactions:[], txPack:packTx(keep), audit:(state.audit||[]).slice(0,i?100:300)
           })));
           _storeCap=i?caps[i]:0; return;
         }catch(e){/* thử mức nhỏ hơn */}
@@ -1056,7 +1060,7 @@
       return new Promise(function (resolve, reject) {
         var cb = '__wms_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
         var s = document.createElement('script');
-        var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 20000);
+        var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 45000);
         function cleanup() { try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); clearTimeout(timer); }
         window[cb] = function (data) { cleanup(); resolve(data); };
         s.onerror = function () { cleanup(); reject(new Error('network')); };
@@ -1085,7 +1089,9 @@
       var nowMs = Date.now();
       var fullTurn = !silent || !_lastFullSync || (nowMs - _lastFullSync) > 900000;
       if (fullTurn && !opts.parts) _lastFullSync = nowMs;
-      var parts = opts.parts || (fullTurn ? 'inv,agg,log,subs' : 'agg,log');
+      var parts = opts.parts || 'agg,log';
+      // Tồn kho nền đọc rất lâu (11-15 giây) -> hỏi RIÊNG ở nền, phiếu mới không phải chờ theo.
+      if (fullTurn && !opts.parts) setTimeout(function () { liveSync(true, { parts: 'inv,subs', quiet: true }); }, 1500);
       var extra = '&parts=' + parts + '&limit=' + (opts.limit || logLimit) + (silent ? '' : '&nocache=1')
         // freshinv = ép đọc lại tồn kho nền từ 3 file nguồn (phần chậm nhất, ~6-10 giây)
         + (opts.freshinv ? '&freshinv=1' : '');
@@ -1224,7 +1230,8 @@
         var orig = form.onsubmit;
         form.onsubmit = function (e) {
           var r = orig.call(this, e);
-          setTimeout(function () { liveSync(true); }, 2500);
+          // chỉ xin 300 phiếu mới nhất; trước đây xin 2000 phiếu sau MỖI lần lưu
+          setTimeout(function () { liveSync(true, { parts: 'agg,log', limit: 300 }); }, 2500);
           return r;
         };
       }
